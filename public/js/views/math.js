@@ -1,7 +1,7 @@
 // 03 수학 확인: 분수 연산 마스터에서 이전 등교일에 안 한 학생
 import { el, onTap, confirmBox, toast } from '../ui.js';
 import { todayKST } from '../lib/schoolday.js';
-import { absentKey } from '../lib/mathpractice.js';
+import { absentKey, levelName as nm } from '../lib/mathpractice.js';
 
 const AUTO_REFRESH_MS = 10 * 60 * 1000;
 
@@ -63,19 +63,19 @@ const shortDate = (key) => `${Number(key.slice(5, 7))}/${Number(key.slice(8, 10)
 
 /**
  * 지난번보다 늘지 못한 까닭 글 — 분수 연산 마스터 학생 화면의 '오늘 목표'와 같은 말 (2026-11-25 선생님 결정)
- *   "B1 15개 · 지난번(11/18) 15개 못 넘음" / "L10 처음 · 1판 풀어야"
+ *   "a1 15개 · 지난번(11/18) 15개 못 넘음" / "b11 처음 · 1판 풀어야"
  *   (예전 점수 기준 날의 글은 지웠다 — 지금 화면에는 맞힌 개수 기준 날만 나온다)
  */
 function notBeatText(b) {
-  if (!('hits' in b)) return `${b.level} 못 넘음`;
-  if (b.prev == null) return `${b.level} 처음 · 1판 ${b.solved ? '더 ' : ''}풀어야`;
-  return `${b.level} ${b.hits}개 · 지난번${b.prevDate ? `(${shortDate(b.prevDate)})` : ''} ${b.prev}개 못 넘음`;
+  if (!('hits' in b)) return `${nm(b.level)} 못 넘음`;
+  if (b.prev == null) return `${nm(b.level)} 처음 · 1판 ${b.solved ? '더 ' : ''}풀어야`;
+  return `${nm(b.level)} ${b.hits}개 · 지난번${b.prevDate ? `(${shortDate(b.prevDate)})` : ''} ${b.prev}개 못 넘음`;
 }
 
 /** 안 한 까닭: 접속만 / 다른 레벨만 풂 / 지난번보다 못 늘림 */
 function missReason(s) {
   if (s.accessOnly) return el('small.miss-reason', '접속만');
-  if (s.lower) return el('small.miss-reason', `${s.lower.did} 함 · ${s.lower.need} 해야`);
+  if (s.lower) return el('small.miss-reason', `${nm(s.lower.did)} 함 · ${nm(s.lower.need)} 해야`);
   if (s.notBeat) return el('small.miss-reason', notBeatText(s.notBeat));
   return null;
 }
@@ -191,11 +191,11 @@ function todaySection(ctx) {
     : null);
   const who = (s) => [el('small', `${s.no}번`), s.name];
   const notYet = group('notyet', '아직 안 함', t.notYet, (s) => el('span.today-chip', ...who(s),
-    s.need ? el('small.miss-reason', `${s.need} 해야`) : null));
+    s.need ? el('small.miss-reason', `${nm(s.need)} 해야`) : null));
   const trying = group('trying', '하는 중 (아직 못 넘음)', t.trying, (s) => el('span.today-chip', ...who(s),
-    el('small.miss-reason', s.lower ? `${s.lower.did} 함 · ${s.lower.need} 해야` : s.notBeat ? notBeatText(s.notBeat) : `${s.solved}문제`)));
+    el('small.miss-reason', s.lower ? `${nm(s.lower.did)} 함 · ${nm(s.lower.need)} 해야` : s.notBeat ? notBeatText(s.notBeat) : `${s.solved}문제`)));
   const done = group('done', '했음', t.done, (s) => el('span.today-chip', ...who(s),
-    s.levelUp ? el('small.miss-reason', `⬆ ${s.levelUp.passed} 통과`) : null));
+    s.levelUp ? el('small.miss-reason', `⬆ ${nm(s.levelUp.passed)} 통과`) : null));
   const skipped = [
     t.absent.length ? `오늘 결석 ${t.absent.length}명: ${t.absent.map((s) => s.name).join(', ')}` : '',
     t.graduated.length ? `모든 레벨 통과 ${t.graduated.length}명` : '',
@@ -214,7 +214,7 @@ function progressSection(r) {
   if (!r.progress?.length) return null;
   const missed = new Set((r.missing || []).map((s) => s.no));
   const stateText = (s) => {
-    if (s.need) return `${s.need} 안 함`;
+    if (s.need) return `${nm(s.need)} 안 함`;
     if (s.notBeat) return notBeatText(s.notBeat);
     return missed.has(s.no) ? '안 함' : '했음';
   };
@@ -224,7 +224,7 @@ function progressSection(r) {
     el('ul.progress-list', r.progress.map((s) => el(s.levelUp ? 'li.progress-row.up' : 'li.progress-row',
       el('span.progress-who', el('small', `${s.no}번`), s.name),
       s.levelUp
-        ? el('span.progress-up', `⬆ ${s.levelUp.passed} 통과`)
+        ? el('span.progress-up', `⬆ ${nm(s.levelUp.passed)} 통과`)
         : el('span.progress-score', stateText(s))))),
     el('p.muted.small', '레벨 상승은 그날 처음 통과한 레벨. "○ 안 함"은 오늘 할 것 레벨을 안 풀어서, "못 넘음"은 그 레벨에서 맞힌 개수가 지난번보다 늘지 않아서 안 한 것으로 센 학생.'));
 }
@@ -296,7 +296,7 @@ export function render(root, ctx, { changedTab } = {}) {
     : null;
   const offNote = r.todayOff ? el('p.muted', `오늘은 ${r.todayOff}이라 지난 등교일 ${r.dateLabel} 기준이에요.`) : null;
   const skipped = [
-    r.graduated?.length ? `모든 레벨 통과(${r.finalLevel}) ${r.graduated.length}명: ${r.graduated.map((s) => s.name).join(', ')}` : '',
+    r.graduated?.length ? `모든 레벨 통과(${nm(r.finalLevel)}) ${r.graduated.length}명: ${r.graduated.map((s) => s.name).join(', ')}` : '',
     r.absent?.length ? `${r.dateLabel} 결석 ${r.absent.length}명: ${r.absent.map((s) => s.name).join(', ')}` : '',
     r.excluded?.length ? `항상 제외: ${r.excluded.map((s) => s.name).join(', ')}` : '',
   ].filter(Boolean);
@@ -304,7 +304,7 @@ export function render(root, ctx, { changedTab } = {}) {
   const ups = (r.progress || []).filter((s) => s.levelUp);
   const upNote = ups.length
     ? el('p.math-notes.levelup-note', `⬆ 레벨 상승 ${ups.length}명 — ${ups.map((s) => {
-      return `${s.no}번 ${s.name} ${s.levelUp.passed} 통과`;
+      return `${s.no}번 ${s.name} ${nm(s.levelUp.passed)} 통과`;
     }).join(' · ')}`)
     : null;
   const watchNote = r.watch?.length
