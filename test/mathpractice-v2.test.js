@@ -458,8 +458,8 @@ test('11/23 부터 L36 + 기초를 끝낸 학생도 셈 (소수의 곱셈 D1 해
   assert.equal(t.trying.find((s) => s.no === '5').need, 'D1');
 });
 
-test('화면 레벨 이름 a~e (mathpractice와 같은 규칙)', async () => {
+test('화면 레벨 이름 1-1 숫자 (mathpractice와 같은 규칙)', async () => {
   const { levelName } = await import('../public/js/lib/mathpractice.js');
-  const pairs = { B1: 'a1', B10: 'a10', L1: 'b1', L9: 'b9', 'L9-2': 'b10', L10: 'b11', L22: 'b23', L23: 'c1', L36: 'c14', D1: 'd1', D6: 'd6', A1: 'e1', A6: 'e6', X9: 'X9', '': '' };
+  const pairs = { B1: '1-1', B10: '1-10', L1: '2-1', L9: '2-9', 'L9-2': '2-10', L10: '2-11', L22: '2-23', L23: '3-1', L36: '3-14', D1: '4-1', D6: '4-6', A1: '5-1', A6: '5-6', R11: '6-1', R16: '6-6', R21: '7-1', R1: 'R1', X9: 'X9', '': '' };
   for (const [k, v] of Object.entries(pairs)) assert.equal(levelName(k), v, k);
 });

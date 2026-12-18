@@ -173,18 +173,21 @@ function challengeScore(r) {
 }
 
 /**
- * 화면 레벨 이름 — mathpractice와 같은 규칙(선생님 결정 2026-11-20).
- *   a 기초 연산(B1~B10 → a1~a10) · b 분수·소수 기초(L1~L22, L9-2 = b10 → b1~b23)
- *   c 분수의 곱셈(L23~L36 → c1~c14) · d 소수의 곱셈(D1~D6 → d1~d6) · e 도형의 넓이(A1~A6 → e1~e6)
- * 기록·판정은 속 이름(B1·L1·D1·A1)을 그대로 쓰고, 화면에 보일 때만 바꾼다. 모르는 이름은 그대로.
+ * 화면 레벨 이름 — mathpractice와 같은 규칙(선생님 결정 2026-11-20, 2026-12-18 숫자로 바꿈).
+ *   1 기초 연산(B1~B10 → 1-1~1-10) · 2 분수·소수 기초(L1~L22, L9-2 = 2-10 → 2-1~2-23)
+ *   3 분수의 곱셈(L23~L36 → 3-1~3-14) · 4 소수의 곱셈(D1~D6 → 4-1~4-6) · 5 도형의 넓이(A1~A6 → 5-1~5-6)
+ *   6 1학기 복습(R11~R16 → 6-1~6-6) · 7 2학기 복습(R21~R26 → 7-1~7-6)
+ * 기록·판정은 속 이름(B1·L1·D1·A1·R11)을 그대로 쓰고, 화면에 보일 때만 바꾼다. 모르는 이름은 그대로.
  */
 const C_FROM = LEVEL_ORDER.indexOf('L23');
 export function levelName(level) {
   if (!level) return level || '';
   const i = LEVEL_ORDER.indexOf(level);
-  if (i >= 0) return i < C_FROM ? `b${i + 1}` : `c${i - C_FROM + 1}`;
+  if (i >= 0) return i < C_FROM ? `2-${i + 1}` : `3-${i - C_FROM + 1}`;
+  const r = /^R([12])([1-9])$/.exec(level);
+  if (r) return `${Number(r[1]) + 5}-${r[2]}`;
   const m = /^([BDA])(\d+)$/.exec(level);
-  return m ? { B: 'a', D: 'd', A: 'e' }[m[1]] + m[2] : level;
+  return m ? `${{ B: 1, D: 4, A: 5 }[m[1]]}-${m[2]}` : level;
 }
 
 // 마지막 레벨(지금은 L36). 이 레벨을 통과한 학생은 모든 레벨을 끝낸 것이라 수학 확인에서 자동으로 뺀다.
