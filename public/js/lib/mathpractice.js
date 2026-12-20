@@ -179,7 +179,8 @@ function challengeScore(r) {
  * 화면 레벨 이름 — mathpractice와 같은 규칙(선생님 결정 2026-11-20, 2026-12-18 숫자로 바꿈).
  *   1 기초 연산(B1~B10 → 1-1~1-10) · 2 분수·소수 기초(L1~L22, L9-2 = 2-10 → 2-1~2-23)
  *   3 분수의 곱셈(L23~L36 → 3-1~3-14) · 4 소수의 곱셈(D1~D6 → 4-1~4-6) · 5 도형의 넓이(A1~A6 → 5-1~5-6)
- *   6 1학기 복습(R11~R16 → 6-1~6-6) · 7 2학기 복습(R21~R26 → 7-1~7-6)
+ *   6 1학기 복습(R1-1~R1-17 → 6-1~6-17) · 7 2학기 복습(R2-1~R2-16 → 7-1~7-16) — 2026-12-20 단원 안 주제마다 한 단계
+ *   예전 단원 돌(R11~R16 · R21~R26, 2026-12-18 ~ 12-20) 기록은 '옛 6-1단원'처럼 보인다
  * 기록·판정은 속 이름(B1·L1·D1·A1·R11)을 그대로 쓰고, 화면에 보일 때만 바꾼다. 모르는 이름은 그대로.
  */
 const C_FROM = LEVEL_ORDER.indexOf('L23');
@@ -187,8 +188,10 @@ export function levelName(level) {
   if (!level) return level || '';
   const i = LEVEL_ORDER.indexOf(level);
   if (i >= 0) return i < C_FROM ? `2-${i + 1}` : `3-${i - C_FROM + 1}`;
+  const t = /^R([12])-(\d+)$/.exec(level);
+  if (t) return `${Number(t[1]) + 5}-${t[2]}`;
   const r = /^R([12])([1-9])$/.exec(level);
-  if (r) return `${Number(r[1]) + 5}-${r[2]}`;
+  if (r) return `옛 ${Number(r[1]) + 5}-${r[2]}단원`;
   const m = /^([BDA])(\d+)$/.exec(level);
   return m ? `${{ B: 1, D: 4, A: 5 }[m[1]]}-${m[2]}` : level;
 }
