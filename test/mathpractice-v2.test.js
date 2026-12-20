@@ -433,11 +433,28 @@ test('소수의 곱셈: 이어 붙이는 창으로 통과, D3 예전 20문제 �
   const passes = {};
   const windows = {};
   addProgress(passes, windows, [row('1', '2026-11-23', 'D1', ones(10), { ts: 1 }), row('1', '2026-11-23', 'D1', ones(8), { ts: 2 })]);
-  assert.equal(passes['1'].D1, '2026-11-23', '20문제 레벨: 이어서 18개');
+  assert.equal(passes['1'].D1, '2026-11-23', 'D1(2026-12-20 부터 10문제): 최근 10문제 중 9개');
   addProgress(passes, windows, [row('2', '2026-11-19', 'D3', `${ones(9)}${'0'.repeat(11)}`)]);
   assert.equal(passes['2']?.D3, undefined, '예전 20문제 판: 9개로는 통과 아님');
   addProgress(passes, windows, [row('2', '2026-11-23', 'D3', `${ones(9)}0`)]);
   assert.equal(passes['2'].D3, '2026-11-23', '10문제 레벨: 최근 10문제 중 9개');
+});
+
+test('2026-12-20 3·4구역 20 → 10문제(L24·L29·L34·D1·D2·D5·D6): 새 판 10 중 9, 예전 20문제 판은 20 중 18', async () => {
+  const { passScore } = await import('../public/js/lib/mathpractice.js');
+  for (const lv of ['L24', 'L29', 'L34', 'D1', 'D2', 'D5', 'D6']) {
+    assert.deepEqual(passWindow(lv), { size: 10, need: 9, run: false }, lv);
+    const passes = {};
+    const windows = {};
+    addProgress(passes, windows, [row('1', '2026-12-18', lv, '11101110111111111110')]);
+    assert.equal(passes['1']?.[lv], undefined, `${lv} 예전 20문제 판 16개: 끝 10개 중 9개여도 통과 아님`);
+    addProgress(passes, windows, [row('2', '2026-12-18', lv, '11111111110111111110')]);
+    assert.equal(passes['2'][lv], '2026-12-18', `${lv} 예전 20문제 판 18개 → 통과`);
+    addProgress(passes, windows, [row('3', '2026-12-21', lv, '1111111110')]);
+    assert.equal(passes['3'][lv], '2026-12-21', `${lv} 새 10문제 판 9개 → 통과`);
+  }
+  assert.equal(passScore('L24'), 201, '점수만 있는 예전 기록: 예전 20문제 기준(205 − 4)');
+  assert.deepEqual(passWindow('L12'), { size: 20, need: 18, run: false }, '2구역은 그대로');
 });
 
 test('11/23 부터 L36 + 기초를 끝낸 학생도 셈 (소수의 곱셈 D1 해야), 그 전 날 화면은 그대로 뺌', async () => {
