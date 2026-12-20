@@ -14,8 +14,8 @@ const TIMEOUT_MS = 15000;
 export const LEVEL_CHAL_Q = {
   L1: 20, L2: 20, L3: 20, L4: 20, L5: 20, L6: 20, L7: 20, L8: 20, L9: 20, 'L9-2': 10, L10: 20, L11: 10,
   L12: 20, L13: 10, L14: 20, L15: 8, L16: 15, L17: 8, L18: 15, L19: 20, L20: 20, L21: 20, L22: 20,
-  L23: 10, L24: 20, L25: 8, L26: 8, L27: 15,
-  L28: 10, L29: 20, L30: 8, L31: 8, L32: 15, L33: 10, L34: 20, L35: 8, L36: 15,
+  L23: 10, L24: 10, L25: 8, L26: 8, L27: 15,
+  L28: 10, L29: 10, L30: 8, L31: 8, L32: 15, L33: 10, L34: 10, L35: 8, L36: 15,
 };
 export const LEVEL_ORDER = Object.keys(LEVEL_CHAL_Q);
 const LEVEL_MAX = {};
@@ -24,7 +24,9 @@ LEVEL_MAX['L9-2'] = 133;
 
 export function passScore(level) {
   if (!LEVEL_MAX[level]) return Infinity;
-  return LEVEL_MAX[level] - (LEVEL_CHAL_Q[level] <= 10 ? 1 : 2) * 2;
+  // 점수만 있는 예전 기록용 — 20문제였다가 10문제로 줄인 레벨(WAS_Q)은 예전 판이 20문제였으므로 그때 기준(만점 − 4)
+  const q = WAS_Q.has(level) ? 20 : LEVEL_CHAL_Q[level];
+  return LEVEL_MAX[level] - (q <= 10 ? 1 : 2) * 2;
 }
 
 // 기초 연산 B1~B10 (mathpractice 2026-11-17 추가). 항상 열려 있고, 줄(뺄셈·곱셈·나눗셈·약수와 배수)마다 쉬운 것부터.
@@ -38,10 +40,11 @@ const BASIC_CHAL_Q = { B1: 20, B2: 20, B3: 10, B4: 10, B5: 20, B6: 20, B7: 10, B
 export const DMUL_ORDER = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'];
 export const AREA_ORDER = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
 const TRACK_CHAL_Q = {
-  D1: 20, D2: 20, D3: 10, D4: 10, D5: 20, D6: 20,
+  D1: 10, D2: 10, D3: 10, D4: 10, D5: 10, D6: 10,
   A1: 20, A2: 10, A3: 10, A4: 10, A5: 10, A6: 10,
 };
-const WAS_Q = new Set(['D3', 'A2', 'A3', 'A4', 'A5', 'A6']);
+//   2026-12-20: 3구역 4지선다 L24·L29·L34 와 D1·D2·D5·D6 도 20 → 10문제 (mathpractice levels.js wasQ)
+const WAS_Q = new Set(['D3', 'A2', 'A3', 'A4', 'A5', 'A6', 'L24', 'L29', 'L34', 'D1', 'D2', 'D5', 'D6']);
 // 잠기는 트랙 — 학생 화면에 보이는 순서 (기초 다음). mathpractice levels.js TRACKS 와 같음
 const LOCKED_TRACKS = [LEVEL_ORDER, DMUL_ORDER, AREA_ORDER];
 const ALL_ORDER = [...BASIC_ORDER, ...LEVEL_ORDER, ...DMUL_ORDER, ...AREA_ORDER];
