@@ -48,7 +48,18 @@ const WAS_Q = new Set(['D3', 'A2', 'A3', 'A4', 'A5', 'A6', 'L24', 'L29', 'L34', 
 // 잠기는 트랙 — 학생 화면에 보이는 순서 (기초 다음). mathpractice levels.js TRACKS 와 같음
 const LOCKED_TRACKS = [LEVEL_ORDER, DMUL_ORDER, AREA_ORDER];
 const ALL_ORDER = [...BASIC_ORDER, ...LEVEL_ORDER, ...DMUL_ORDER, ...AREA_ORDER];
-const CHAL_Q = { ...LEVEL_CHAL_Q, ...BASIC_CHAL_Q, ...TRACK_CHAL_Q };
+// 5학년 복습 6·7구역 (mathpractice 2026-12-18 추가). 늘 열려 있고 '오늘 할 것'·'모든 레벨 통과'에는 넣지 않는다.
+//   한 판 = 주제 × 5문제. 통과는 최근 한 판 길이만큼 보고 10문제마다 1개까지 틀려도 됨 (mathpractice levels.js passWindow)
+const REVIEW_CHAL_Q = {
+  R1: 20, // 1학기 종합 (잠깐 운영에 있던 것 — 예전 기록용)
+  R11: 10, R12: 15, R13: 10, R14: 20, R15: 20, R16: 10,
+  R21: 10, R22: 20, R23: 15, R24: 10, R25: 15, R26: 10,
+};
+// 주제마다 한 단계(R1-1~R1-17 · R2-1~R2-16, 5문제 다 맞혀야 통과)로 바뀌어도 그대로 세도록 미리 넣어 둔다
+for (let i = 1; i <= 17; i += 1) REVIEW_CHAL_Q[`R1-${i}`] = 5;
+for (let i = 1; i <= 16; i += 1) REVIEW_CHAL_Q[`R2-${i}`] = 5;
+const isReview = (level) => Object.prototype.hasOwnProperty.call(REVIEW_CHAL_Q, level);
+const CHAL_Q = { ...LEVEL_CHAL_Q, ...BASIC_CHAL_Q, ...TRACK_CHAL_Q, ...REVIEW_CHAL_Q };
 const isBasic = (level) => Object.prototype.hasOwnProperty.call(BASIC_CHAL_Q, level);
 
 /** 같은 트랙(기초는 같은 줄) 안에서 다음 레벨 이름 (마지막이면 '') — mathpractice levels.js nextInTrack 과 같음 */
@@ -84,6 +95,10 @@ export function passWindow(level) {
   if (isBasic(level)) {
     const size = CHAL_Q[level];
     return { size, need: size - allowedWrong(level), run: true };
+  }
+  if (isReview(level)) {
+    const size = CHAL_Q[level];
+    return { size, need: size - Math.floor(size / 10), run: false };
   }
   const size = CHAL_Q[level] <= 10 ? 10 : 20;
   return { size, need: size - allowedWrong(level), run: false };
@@ -123,7 +138,7 @@ export function addProgress(passes, windows, rows, hits = {}) {
     const pass = () => { if (!mine[r.level] || r.dateKey < mine[r.level]) mine[r.level] = r.dateKey; };
     if (typeof r.seq === 'string' && SEQ_RE.test(r.seq)) {
       const key = `${r.no}|${r.level}|${r.dateKey}`;
-      daySeq.set(key, (daySeq.get(key) || '') + r.seq);
+      if (!isReview(r.level)) daySeq.set(key, (daySeq.get(key) || '') + r.seq); // 복습은 통과만 보고 '지난번보다' 비교는 안 함
       if (isOldRun(r.level, r.seq)) dayOld.add(key);
       const w = passWindow(r.level);
       if (w.run) {
@@ -215,6 +230,7 @@ export const DEFAULT_LIMIT = 3;
 //                   그 레벨을 그날 ① 통과했거나 ② 연속 20문제(10문제 레벨은 10문제) 안에서 가장 많이 맞힌 개수가
 //                   그 레벨을 마지막으로 푼 날보다 많으면 '했다'. 같으면 못 넘은 것.
 //                   ③ 그 레벨을 처음 푸는 날(맞힌 개수 기록이 없으면)은 20문제(10문제 레벨은 10문제)를 채우면 '했다'.
+//                   ④ 복습(6·7구역) 단계를 그날 처음 통과해도 '했다' (선생님 요청 2026-12-24, 복습이 생긴 REVIEW_FROM 부터 셈).
 //                   (점수를 안 쓰는 까닭: 새 앱은 통과한 판을 점수 없이 저장하고, 점수는 통과 못 한 판에만 남는다)
 export const STRICT_FROM = '2026-11-02';
 export const LEVEL_FROM = '2026-11-03';
@@ -232,11 +248,14 @@ const PREV_DONE_RULE_3 = `${PREV_DONE_RULE_2}-tracks-${TRACKS_FROM}`; // 트랙 
 // 늦게 올라온 기록 반영(2026-11-26): 그 전 저장본은 늦게 올라온 기록을 빠뜨렸을 수 있어 HIT_FROM 부터 다시 센다
 const LATE_FROM = HIT_FROM;
 // 기준이 바뀌면 이 값도 바뀐다. 결과 캐시와, 새 기준 날짜의 지난 저장본(dayCache)을 버리고 다시 센다.
-export const DONE_RULE = `${PREV_DONE_RULE_3}-late-${LATE_FROM}`;
+const PREV_DONE_RULE_4 = `${PREV_DONE_RULE_3}-late-${LATE_FROM}`; // 복습 통과를 세기 전
+export const REVIEW_FROM = '2026-12-18'; // 복습 단계가 생긴 날. 이날부터만 다시 센다
+export const DONE_RULE = `${PREV_DONE_RULE_4}-review-${REVIEW_FROM}`;
 // 통과 계산 방식이 바뀌면 이 값도 바뀐다. 저장해 둔 통과 기록(passCache)을 버리고 반 전체를 다시 읽는다.
 //   3: B3·B7 한 판 10문제(2026-11-19) 반영, 맞힌 개수에 창 크기(s)를 함께 저장
 //   4: 저장본은 RECENT_DAYS 일 전까지만 굳히고, 그 뒤 날짜는 열 때마다 다시 읽는다 (늦게 올라온 기록, 2026-11-26)
-export const PASS_VERSION = 4;
+//   5: 복습(R…) 통과도 셈 (2026-12-24)
+export const PASS_VERSION = 5;
 // 학생 기기에 남아 있다가 며칠 뒤에 올라오는 기록이 있다 (기기 보관함 — 인터넷이 끊겼거나 창을 닫았을 때).
 //   2026-11-26 까지 10건, 가장 늦은 것은 5일 뒤. 그래서 최근 RECENT_DAYS 일(달력 날짜)은 굳히지 않고 열 때마다
 //   다시 읽어 센다. 이보다 더 늦게 올라온 기록은 사이트가 못 센다 (분수 연산 마스터 화면에는 들어감)
@@ -679,6 +698,16 @@ export function lastHit(byDate, day, size = 0) {
   return date ? { date, c: byDate[date].c } : null;
 }
 
+/** day 에 복습 단계를 처음 통과했는가 (이미 통과한 복습을 다시 푼 것은 아님) — mathpractice todayGoal 의 review 와 같음 */
+const reviewPassed = (passesOfStudent, day) => Object.entries(passesOfStudent || {})
+  .some(([level, date]) => date === day && isReview(level));
+
+/** 그날 처음 통과한 레벨 중 화면에 보일 하나: 원래 트랙의 가장 높은 레벨, 없으면 복습 */
+function topPassed(passesOfStudent, day) {
+  const ups = Object.entries(passesOfStudent || {}).filter(([, date]) => date === day).map(([level]) => level);
+  return ups.sort((a, b) => Number(isReview(a)) - Number(isReview(b)) || sortIndex(b) - sortIndex(a))[0] || '';
+}
+
 /** HIT_FROM 부터의 '했다' (위 설명). rows 는 그날 기록 */
 function judgeHitDay(day, rows, passes, hits, basicStart) {
   const byNo = new Map();
@@ -688,6 +717,7 @@ function judgeHitDay(day, rows, passes, hits, basicStart) {
   const notBeat = new Map();
   for (const [no, mine] of byNo) {
     const need = todayLevel(passes[no], basicStart[no], day);
+    if (reviewPassed(passes[no], day)) { done.add(no); continue; } // 복습 단계를 그날 처음 통과
     if (!need || passes[no]?.[need] === day) { done.add(no); continue; } // 다 끝냈거나 그날 통과
     const onNeed = mine.filter((r) => r.level === need && (r.mode === 'challenge' || r.mode === 'aborted')).sort(byTime);
     if (!onNeed.length) {
@@ -865,8 +895,7 @@ export async function buildReport({
     .map((s) => {
       const d = day.get(s.no) || { scores: [], practice: [] };
       // 그날 처음 통과한 레벨 중 가장 높은 것 = 레벨 상승
-      const ups = Object.entries(passes[s.no] || {}).filter(([, date]) => date === prev).map(([level]) => level);
-      const passed = ups.sort((a, b) => sortIndex(b) - sortIndex(a))[0] || '';
+      const passed = topPassed(passes[s.no], prev);
       return {
         ...s,
         levelUp: passed ? { passed, next: nextLevel(passed) } : null,
@@ -885,7 +914,7 @@ export async function buildReport({
   const doneByDay = new Map([[prev, done]]);
   const known = dayCache ? await dayCache.load(client.code) : {};
   if (known.rule !== DONE_RULE) { // 예전 기준으로 저장한 새 기준 날짜는 버리고 다시 센다
-    const from = known.rule === PREV_DONE_RULE_3 ? LATE_FROM : known.rule === PREV_DONE_RULE_2 ? TRACKS_FROM
+    const from = known.rule === PREV_DONE_RULE_4 ? REVIEW_FROM : known.rule === PREV_DONE_RULE_3 ? LATE_FROM : known.rule === PREV_DONE_RULE_2 ? TRACKS_FROM
       : known.rule === PREV_DONE_RULE ? RECHECK_FROM : STRICT_FROM;
     for (const d of Object.keys(known)) if (d >= from) delete known[d];
   }
@@ -1013,8 +1042,7 @@ export async function buildTodayReport({
   const withRecord = new Set(rows.map((r) => r.no));
   const day = summarizeDay(rows);
   const levelUp = (no) => {
-    const ups = Object.entries(passesNow[no] || {}).filter(([, date]) => date === today).map(([level]) => level);
-    const passed = ups.sort((a, b) => sortIndex(b) - sortIndex(a))[0] || '';
+    const passed = topPassed(passesNow[no], today);
     return passed ? { passed, next: nextLevel(passed) } : null;
   };
   const solvedCount = (no) => rows.filter((r) => r.no === no)
