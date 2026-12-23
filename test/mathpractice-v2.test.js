@@ -480,3 +480,52 @@ test('화면 레벨 이름 1-1 숫자 (mathpractice와 같은 규칙)', async ()
   const pairs = { B1: '1-1', B10: '1-10', L1: '2-1', L9: '2-9', 'L9-2': '2-10', L10: '2-11', L22: '2-23', L23: '3-1', L36: '3-14', D1: '4-1', D6: '4-6', A1: '5-1', A6: '5-6', R11: '6-1', R16: '6-6', R21: '7-1', R1: 'R1', X9: 'X9', '': '' };
   for (const [k, v] of Object.entries(pairs)) assert.equal(levelName(k), v, k);
 });
+
+// ---- 복습 6·7구역 단계 통과 (2026-12-24) ----
+
+test('복습 통과 창: 한 판 길이에서 10문제마다 1개까지 틀려도 통과 (mathpractice와 같은 규칙)', () => {
+  assert.deepEqual(passWindow('R11'), { size: 10, need: 9, run: false });
+  assert.deepEqual(passWindow('R12'), { size: 15, need: 14, run: false });
+  assert.deepEqual(passWindow('R14'), { size: 20, need: 18, run: false });
+  assert.deepEqual(passWindow('R1-1'), { size: 5, need: 5, run: false });
+});
+
+test('복습 단계를 그날 처음 통과하면 했다, 못 통과했거나 이미 통과한 것을 다시 풀면 아님', () => {
+  const day = '2026-12-23';
+  const judge = (rows) => {
+    const passes = {};
+    const hits = {};
+    addProgress(passes, {}, rows, hits);
+    return judgeDay(day, rows.filter((r) => r.dateKey === day), new Set(), passes, {}, hits, {});
+  };
+  assert.ok(judge([row('1', day, 'R11', ones(10))]).done.has('1'), '처음 통과');
+  const fail = judge([row('1', day, 'R11', `00${ones(8)}`)]);
+  assert.ok(!fail.done.has('1'));
+  assert.deepEqual(fail.lower.get('1'), { did: 'R11', need: 'B1' });
+  assert.ok(!judge([row('1', '2026-12-22', 'R11', ones(10)), row('1', day, 'R11', ones(10))]).done.has('1'), '이미 통과한 복습');
+});
+
+test('복습 통과가 레벨 상승으로 보이고, 원래 트랙도 통과했으면 그것을 먼저 보여 줌', async () => {
+  const db = hitDb();
+  const r = (no, level, n) => ({
+    studentNo: no, dateKey: '2026-12-23', level, seq: ones(n), mode: 'challenge', score: 100, totalQuestions: n, ts: kstMillis('2026-12-23', 10),
+  });
+  db.TEST01.basicStart['3'] = { sub: '-', mul: 'B3', div: 'B6', g: '나' };
+  db.TEST01.results.push(r('2', 'R21', 10), r('3', 'R11', 10), r('3', 'B3', 10));
+  const t = await buildTodayReport({ classCode: 'TEST01', now: new Date('2026-12-23T03:00:00Z'), fetchImpl: fakeFirestoreFetch(db) });
+  assert.deepEqual(t.done.find((s) => s.no === '2')?.levelUp, { passed: 'R21', next: '' });
+  assert.equal(t.done.find((s) => s.no === '3')?.levelUp.passed, 'B3');
+});
+
+test('복습 기준이 들어오면 12/18 부터의 날만 다시 셈', async () => {
+  const db = hitDb();
+  db.TEST01.results.push({
+    studentNo: '2', dateKey: '2026-12-18', level: 'R11', seq: ones(10), mode: 'challenge', score: 100, totalQuestions: 10, ts: kstMillis('2026-12-18', 10),
+  });
+  let known = { rule: DONE_RULE.replace(/-review-.*$/, ''), '2026-12-17': ['1'], '2026-12-18': [] };
+  const dayCache = { load: async () => JSON.parse(JSON.stringify(known)), save: async (_c, v) => { known = v; } };
+  // 12/18 이 최근 7일 밖으로 나간 때로 본다
+  await buildReport({ classCode: 'TEST01', now: new Date('2027-01-04T23:30:00Z'), countStart: '2026-12-17', fetchImpl: fakeFirestoreFetch(db), dayCache });
+  assert.deepEqual(known['2026-12-17'], ['1']);
+  assert.ok(known['2026-12-18'].includes('2'));
+});

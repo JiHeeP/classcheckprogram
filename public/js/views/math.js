@@ -226,7 +226,7 @@ function progressSection(r) {
       s.levelUp
         ? el('span.progress-up', `⬆ ${nm(s.levelUp.passed)} 통과`)
         : el('span.progress-score', stateText(s))))),
-    el('p.muted.small', '레벨 상승은 그날 처음 통과한 레벨. "○ 안 함"은 오늘 할 것 레벨을 안 풀어서, "못 넘음"은 그 레벨에서 맞힌 개수가 지난번보다 늘지 않아서 안 한 것으로 센 학생.'));
+    el('p.muted.small', '레벨 상승은 그날 처음 통과한 레벨(복습 6·7구역도 통과하면 했음). "○ 안 함"은 오늘 할 것 레벨을 안 풀어서, "못 넘음"은 그 레벨에서 맞힌 개수가 지난번보다 늘지 않아서 안 한 것으로 센 학생.'));
 }
 
 export function render(root, ctx, { changedTab } = {}) {
