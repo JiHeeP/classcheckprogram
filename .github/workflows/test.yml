@@ -1,0 +1,26 @@
+# PR 마다, main 에 합칠 때마다 자동 검사를 돌린다.
+#   - 이 사이트의 검사 (npm test)
+#   - 두 프로그램 대조 검사 (test/cross-app.test.js): 수학 앱(mathpractice) 최신 코드와 같은 답을 내는지
+name: 자동 검사
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 수학 앱 코드 받기 (대조 검사용)
+        uses: actions/checkout@v4
+        with:
+          repository: JiHeeP/mathpractice
+          path: .mathpractice
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # node --test 의 "test/*.test.js" 묶음 찾기는 21 부터
+      - name: 검사
+        run: npm test
+        env:
+          MATHPRACTICE_DIR: ${{ github.workspace }}/.mathpractice
