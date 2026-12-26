@@ -225,6 +225,9 @@ Firestore 구조 (`rooms/{room}` 아래):
 npm install                                    # 테스트용 firebase 패키지
 npm test                                       # 단위 테스트 (에뮬레이터 테스트는 건너뜀)
 
+# 두 프로그램 대조 검사: 수학 앱(mathpractice)과 같은 답을 내는지 (옆 폴더 ../mathpractice 가 있으면 npm test 에 포함)
+MATHPRACTICE_DIR=../mathpractice node --test test/cross-app.test.js
+
 # 에뮬레이터까지 포함한 전체 테스트
 npx firebase-tools emulators:exec --only firestore --project demo-classroom "npm test"
 
