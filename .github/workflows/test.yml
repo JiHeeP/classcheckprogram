@@ -19,7 +19,7 @@ jobs:
           path: .mathpractice
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22 # node --test 의 "test/*.test.js" 묶음 찾기는 21 부터
       - name: 검사
         run: npm test
         env:
