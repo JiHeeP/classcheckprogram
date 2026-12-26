@@ -3,6 +3,7 @@ import { connect } from './firebase.js';
 import { createStore } from './store.js';
 import { el, toast, storageGet, storageSet } from './ui.js';
 import { AppError } from './lib/model.js';
+import { createUpdater } from './lib/update.js';
 import * as checkView from './views/check.js';
 import * as drawView from './views/draw.js';
 import * as mathView from './views/math.js';
@@ -142,8 +143,35 @@ function setupFullscreen() {
   });
 }
 
+/**
+ * 새 버전 자동 반영 (lib/update.js). 창으로 돌아올 때·탭을 바꿀 때·10분마다 확인한다.
+ * 입력 중이거나 창(확인·입력 상자)이 떠 있거나 저장이 끝나지 않았으면 미룬다. 번호 뽑기 화면도 뽑는 중일 수 있어 미룬다.
+ */
+function setupAutoUpdate() {
+  const files = () => {
+    const own = performance.getEntriesByType('resource').map((e) => e.name)
+      .filter((u) => u.startsWith(location.origin) && /\.(js|css)(\?|$)/.test(u));
+    return [...new Set([location.pathname, ...own])];
+  };
+  const canReload = () => {
+    if (!navigator.onLine || ctx.status?.pending) return false;
+    if (document.querySelector('.modal-overlay')) return false;
+    if (ctx.tab === 'draw' && !document.hidden) return false;
+    const a = document.activeElement;
+    return !(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
+  };
+  const updater = createUpdater({ files, canReload, reload: () => location.reload() });
+  window.addEventListener('load', () => setTimeout(() => updater.start(), 3000)); // 화면 파일을 다 받은 뒤 기준을 잡는다
+  const check = () => { updater.check().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  window.addEventListener('focus', check);
+  window.addEventListener('hashchange', check);
+  setInterval(check, 10 * 60 * 1000);
+}
+
 async function main() {
   setupFullscreen();
+  setupAutoUpdate();
   window.addEventListener('online', updateBanner);
   window.addEventListener('offline', updateBanner);
   window.addEventListener('hashchange', () => render());
